@@ -23,5 +23,6 @@
   },
   "optionalDependencies": {
     "ffmpeg-static": "^5.2.0"
-  }
+  },
+  "license": "SEE LICENSE IN LICENSE"
 }
