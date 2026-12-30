@@ -5,20 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Image/Video → WebM (Animated Telegram Sticker)</title>
 <style>
-  :root { --bg:#0f1720; --card:#17212b; --line:#2b3a4a; --text:#e6edf3; --muted:#8ea0b3; --accent:#2aabee; --warn:#f0b429; --err:#ef5350; --ok:#4caf50; }
+  :root { --bg:#0b1118; --card:#151f2b; --card2:#1b2836; --line:#27384a; --text:#e8eef5; --muted:#8fa2b6; --accent:#2aabee; --accent2:#5b8cff; --warn:#f0b429; --err:#ef5350; --ok:#4caf50; }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  p.sub { color: var(--muted); margin: 0 0 24px; }
-  #drop { border: 2px dashed var(--line); border-radius: 14px; padding: 40px 20px; text-align: center; cursor: pointer; background: var(--card); transition: .15s; }
-  #drop.over { border-color: var(--accent); background: #1c2b3a; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; color:var(--text);
+    background: radial-gradient(900px 500px at 50% -120px, #17324a 0%, transparent 70%), var(--bg); min-height:100vh; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  p.sub { color: var(--muted); margin: 0 0 26px; max-width: 70ch; }
+  #drop { margin-top:18px; border: 2px dashed var(--line); border-radius: 18px; padding: 44px 20px; text-align: center; cursor: pointer; background: var(--card); transition: .18s; }
+  #drop:hover { border-color: var(--accent); transform: translateY(-1px); }
+  #drop.over { border-color: var(--accent); background: #1a2e41; box-shadow: 0 0 0 4px rgba(42,171,238,.15); }
   #drop strong { color: var(--accent); }
-  .opts { display:flex; gap:18px; flex-wrap:wrap; margin:16px 0 24px; color:var(--muted); }
-  .opts label { cursor:pointer; }
-  #list { display:grid; gap:14px; }
-  .item { display:grid; grid-template-columns: 160px 1fr; gap:16px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; align-items:center; }
-  .preview { width:160px; height:160px; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden;
+  .opts { display:flex; gap:10px 14px; flex-wrap:wrap; align-items:center; margin:14px 0 0; padding:12px 16px; color:var(--muted);
+    background: var(--card); border:1px solid var(--line); border-radius:14px; }
+  .opts > span { font-weight:600; color:var(--text); margin-right:4px; }
+  .opts label { cursor:pointer; padding:5px 12px; border:1px solid var(--line); border-radius:999px; background:var(--card2); transition:.15s; }
+  .opts label:hover { border-color:var(--accent); }
+  .opts label:has(input:checked) { border-color:var(--accent); color:var(--text); background:#1b3347; }
+  .opts input[type=radio] { accent-color: var(--accent); }
+  .opts input[type=number] { background:#0f1822; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 6px; font:inherit; }
+  .opts input:focus-visible, #drop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #list { display:grid; gap:14px; margin-top:26px; }
+  .item { display:grid; grid-template-columns: 160px 1fr; gap:18px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; align-items:center; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .preview { width:160px; height:160px; border-radius:12px; display:flex; align-items:center; justify-content:center; overflow:hidden;
     background: repeating-conic-gradient(#2a3644 0 25%, #222d39 0 50%) 0 0/16px 16px; }
   .preview video { max-width:100%; max-height:100%; }
   .name { font-weight:600; word-break:break-all; }
@@ -27,10 +36,15 @@
   .warn { color:var(--warn); font-size:13px; margin-bottom:8px; }
   .err { color:var(--err); font-size:13px; white-space:pre-wrap; }
   .ask { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:4px; }
-  .ask button { background:#22303f; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; font:inherit; }
+  .ask button { background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; transition:.15s; }
   .ask button:hover { border-color:var(--accent); }
   .ask button.def { border-color:var(--accent); }
-  a.btn { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding:7px 14px; border-radius:8px; font-weight:600; }
+  a.btn { display:inline-block; background:linear-gradient(90deg, var(--accent), var(--accent2)); color:#fff; text-decoration:none; padding:8px 16px; border-radius:10px; font-weight:600; transition:.15s; }
+  a.btn:hover { filter:brightness(1.1); transform:translateY(-1px); }
+  .hint { margin:0; padding:10px 14px; border:1px solid #3a4a2a; border-left:3px solid var(--warn); border-radius:10px; background:#1f2418; color:var(--text); font-size:14px; }
+  .hint + .opts { margin-top:10px; }
+  .opts + .opts { margin-top:10px; }
+  hr { border:0; border-top:1px solid var(--line); margin:36px 0 0; }
   .spinner { width:28px; height:28px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (max-width:520px) { .item { grid-template-columns: 1fr; } .preview { width:100%; } }
@@ -41,10 +55,9 @@
   <h1>Image/Video → WebM (Animated Telegram Sticker)</h1>
   <p class="sub">PNG/JPG produces a single-frame sticker, while GIF/MP4 produces an animated one. With GIF, you choose how long each loop should last. Result: VP9, longest side 512 px, max. 3 s, 30 fps, 256 KB, no audio.</p>
 
-  <div id="drop">
-    <div>Drag the files here or <strong>click to select</strong></div>
-    <div class="meta">PNG, JPG, GIF, MP4, WEBM, MOV…</div>
-    <input id="file" type="file" multiple accept="image/*,video/*,.gif" hidden>
+  <div class="opts">
+    <span>White border:</span>
+    <label><input type="number" id="border" min="0" max="200" value="0" style="width:64px"> px (0 = none)</label>
   </div>
 
   <div class="opts">
@@ -53,9 +66,21 @@
     <label><input type="radio" name="mode" value="speed"> speed up to 3 s</label>
   </div>
 
+  <div class="opts">
+    <span>Not 1:1 images/videos:</span>
+    <label><input type="radio" name="crop" value="dopasuj" checked> fit longest side to 512 px</label>
+    <label><input type="radio" name="crop" value="wytnij"> crop center to 512×512</label>
+  </div>
+
+  <div id="drop">
+    <div>Drag the files here or <strong>click to select</strong></div>
+    <div class="meta">PNG, JPG, GIF, MP4, WEBM, MOV…</div>
+    <input id="file" type="file" multiple accept="image/*,video/*,.gif" hidden>
+  </div>
+
   <div id="list"></div>
   <hr />
-  <div style="text-align:center; color:var(--muted); font-size:13px; margin-top:20px;">© 2026-2027 | Made by <a href="https://kry008.xyz/" style="color:var(--accent); text-decoration:none;">kry008.xyz</a> | <a href="https://github.com/kry008/ImageVideo-to-WebM-Animated-Telegram-Sticker" style="color:var(--accent); text-decoration:none;">GitHub</a></div>
+  <div style="text-align:center; color:var(--muted); font-size:13px; margin-top:20px;">© 2026-2027 | Made by <a href="https://kry008.xyz/" style="color:var(--accent); text-decoration:none;">kry008.xyz</a> & <a href="https://trijio.top/" style="color:var(--accent); text-decoration:none;">trijio.top</a> | <a href="https://github.com/kry008/ImageVideo-to-WebM-Animated-Telegram-Sticker" style="color:var(--accent); text-decoration:none;">GitHub</a></div>
 </main>
 <script>
 const strefa = document.getElementById('drop');
@@ -116,6 +141,8 @@ function dodajPliki(pliki) {
       podglad: podglad,
       tresc: tresc,
       tryb: document.querySelector('input[name=mode]:checked').value,
+      kadr: document.querySelector('input[name=crop]:checked').value,
+      ramka: Math.max(0, parseInt(document.getElementById('border').value, 10) || 0),
       petla: 0
     };
     if (/\.gif$/i.test(plik.name) || plik.type === 'image/gif') {
@@ -164,7 +191,7 @@ async function nastepny() {
   meta.textContent = 'Converting…';
 
   try {
-    let adres = '/api/convert?tryb=' + encodeURIComponent(zadanie.tryb);
+    let adres = '/api/convert?tryb=' + encodeURIComponent(zadanie.tryb) + '&kadr=' + encodeURIComponent(zadanie.kadr) + '&ramka=' + zadanie.ramka;
     if (zadanie.petla) {
       adres += '&petla=' + zadanie.petla;
     }
@@ -214,6 +241,9 @@ async function nastepny() {
     let opisCzasu = '1 frame';
     if (!statyczna) {
       opisCzasu = czas.toFixed(2) + ' s';
+    }
+    if (naglowek('Ramka') !== null) {
+      opisCzasu += ' · border ' + naglowek('Ramka') + ' px';
     }
     if (zadanie.petla) {
       opisCzasu += ' (loop ' + zadanie.petla + ' s)';

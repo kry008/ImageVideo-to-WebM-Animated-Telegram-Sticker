@@ -1,0 +1,6 @@
+services:
+  naklejki:
+    build: .
+    ports:
+      - "7112:7112"
+    restart: unless-stopped

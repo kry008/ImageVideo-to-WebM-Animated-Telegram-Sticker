@@ -7,7 +7,7 @@ import { konwertujNaNaklejke } from '../convert.js';
 const router = express.Router();
 
 // Plik przychodzi jako surowe body (bez multipart), nazwa w nagłówku X-Nazwa-Pliku,
-// opcje w query: ?tryb=trim|speed&petla=1|2|3
+// opcje w query: ?tryb=trim|speed&petla=1|2|3&kadr=dopasuj|wytnij&ramka=0..200 (biała ramka w px)
 router.post('/convert', express.raw({ type: '*/*', limit: '200mb' }), async (req, res) => {
   if (!req.body || !req.body.length) {
     return res.status(400).json({ error: 'Nie przesłano pliku.' });
@@ -29,6 +29,8 @@ router.post('/convert', express.raw({ type: '*/*', limit: '200mb' }), async (req
     const wynik = await konwertujNaNaklejke(wejscie, wyjscie, {
       tryb: req.query.tryb,
       dlugoscPetli: req.query.petla,
+      kadr: req.query.kadr,
+      ramka: req.query.ramka,
       nazwaOryginalna
     });
 
@@ -41,6 +43,7 @@ router.post('/convert', express.raw({ type: '*/*', limit: '200mb' }), async (req
       'X-Naklejka-Szerokosc': String(wynik.szerokosc || ''),
       'X-Naklejka-Wysokosc': String(wynik.wysokosc || ''),
       'X-Naklejka-Czas': String(wynik.czasTrwania || 0),
+      'X-Naklejka-Ramka': String(wynik.ramka),
       'X-Naklejka-Statyczna': String(wynik.statyczny),
       'X-Naklejka-Ostrzezenie': ostrzezenie
     });

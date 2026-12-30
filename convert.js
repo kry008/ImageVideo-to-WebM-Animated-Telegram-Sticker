@@ -108,6 +108,10 @@ export async function zbadajPlik(plik) {
  * opcje.tryb: co zrobić z wideo dłuższym niż 3 s - 'trim' przycina, 'speed' przyspiesza.
  * opcje.dlugoscPetli: tylko GIF - docelowa długość pętli (do 3 s); animacja jest
  *   przyspieszana lub zwalniana tak, aby trwała dokładnie tyle. 0 = oryginalne tempo.
+ * opcje.kadr: grafika inna niż 1:1 - 'dopasuj' (domyślnie, dłuższy bok = 512 px) albo
+ *   'wytnij' (środkowy kwadrat 512x512).
+ * opcje.ramka: grubość białego obrysu w px (0 = brak, maks. 200), po kształcie przezroczystości. Ramka jest doliczana do
+ *   512 px, więc obraz jest odpowiednio mniejszy, a wynik nadal ma dłuższy bok 512 px.
  * opcje.nazwaOryginalna: nazwa przesłanego pliku (do rozpoznania rozszerzenia).
  */
 export async function konwertujNaNaklejke(wejscie, wyjscie, opcje = {}) {
@@ -115,6 +119,15 @@ export async function konwertujNaNaklejke(wejscie, wyjscie, opcje = {}) {
   if (opcje.tryb === 'speed') {
     tryb = 'speed';
   }
+  let kadr = 'dopasuj';
+  if (opcje.kadr === 'wytnij') {
+    kadr = 'wytnij';
+  }
+  let ramka = Math.round(Number(opcje.ramka));
+  if (!(ramka > 0)) {
+    ramka = 0;
+  }
+  ramka = Math.min(ramka, 200);
   const rozszerzenie = path.extname(opcje.nazwaOryginalna || wejscie).toLowerCase();
   if (!ROZSZERZENIA_DOZWOLONE.includes(rozszerzenie)) {
     throw new Error('Nieobsługiwany typ pliku "' + rozszerzenie + '". Dozwolone: ' + ROZSZERZENIA_DOZWOLONE.join(', ') + '.');
@@ -154,8 +167,25 @@ export async function konwertujNaNaklejke(wejscie, wyjscie, opcje = {}) {
       }
     }
   }
-  const bok = LIMITY.bok;
-  filtry.push('scale=w=\'if(gte(iw,ih),' + bok + ',-2)\':h=\'if(gte(iw,ih),-2,' + bok + ')\':flags=lanczos');
+  const bok = LIMITY.bok - 2 * ramka;
+  if (kadr === 'wytnij') {
+    filtry.push('crop=w=min(iw\\,ih):h=min(iw\\,ih)');
+    filtry.push('scale=' + bok + ':' + bok + ':flags=lanczos');
+  } else {
+    filtry.push('scale=w=\'if(gte(iw,ih),' + bok + ',-2)\':h=\'if(gte(iw,ih),-2,' + bok + ')\':flags=lanczos');
+  }
+  if (ramka > 0) {
+    // Obrys po kanale alfa: kanał alfa rozszerzamy o 'ramka' px (na zmianę kwadrat i krzyż,
+    // co daje kształt zbliżony do koła), wypełniamy bielą i kładziemy pod obraz.
+    // Bez przezroczystości (JPG, MP4) wychodzi biała ramka wokół prostokąta.
+    let rozszerzenia = [];
+    for (let i = 0; i < ramka; i++) {
+      rozszerzenia.push('dilation=coordinates=' + (i % 2 === 0 ? '255' : '90'));
+    }
+    filtry.push('format=rgba');
+    filtry.push('pad=iw+' + 2 * ramka + ':ih+' + 2 * ramka + ':' + ramka + ':' + ramka + ':color=black@0');
+    filtry.push('split=3[o][a][b];[a]alphaextract,' + rozszerzenia.join(',') + '[m];[b]lutrgb=r=255:g=255:b=255[bialy];[bialy][m]alphamerge[tlo];[tlo][o]overlay=format=auto');
+  }
   filtry.push('format=yuva420p');
 
   const argumenty = [
@@ -225,6 +255,7 @@ export async function konwertujNaNaklejke(wejscie, wyjscie, opcje = {}) {
     czasTrwania,
     czasZrodla: info.czasTrwania,
     dlugoscPetli,
+    ramka,
     liczbaProb,
     ostrzezenie
   };
@@ -242,10 +273,19 @@ async function cli() {
   if (argPetli) {
     dlugoscPetli = parseFloat(argPetli.split('=')[1]) || 0;
   }
+  let kadr = 'dopasuj';
+  if (argumenty.includes('--wytnij')) {
+    kadr = 'wytnij';
+  }
+  let ramka = 0;
+  const argRamki = argumenty.find((arg) => arg.startsWith('--ramka='));
+  if (argRamki) {
+    ramka = parseInt(argRamki.split('=')[1], 10) || 0;
+  }
   const pliki = argumenty.filter((arg) => !arg.startsWith('--'));
   const wejscie = pliki[0];
   if (!wejscie) {
-    console.error('Użycie: node convert.js <plik> [wynik.webm] [--speed] [--loop=1|2|3 (tylko GIF)]');
+    console.error('Użycie: node convert.js <plik> [wynik.webm] [--speed] [--wytnij] [--ramka=px] [--loop=1|2|3 (tylko GIF)]');
     process.exit(1);
   }
   let wyjscie = pliki[1];
@@ -254,7 +294,7 @@ async function cli() {
   }
 
   try {
-    const wynik = await konwertujNaNaklejke(wejscie, wyjscie, { tryb, dlugoscPetli });
+    const wynik = await konwertujNaNaklejke(wejscie, wyjscie, { tryb, dlugoscPetli, kadr, ramka });
     let opisCzasu = '1 klatka';
     if (!wynik.statyczny) {
       opisCzasu = wynik.czasTrwania.toFixed(2) + ' s';
